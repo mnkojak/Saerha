@@ -1,0 +1,597 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>بطاقة السعر للمنتجات</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f3f1ec; --card:#fff; --ink:#1c1b20; --muted:#767680; --line:#e6e3dc;
+  --brand:#e11d2e; --brand-d:#b5121f; --radius:16px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0}
+body{font-family:'Cairo',Tahoma,Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5}
+header{padding:18px 20px 6px;text-align:center}
+header h1{margin:0;font-size:22px;font-weight:800}
+header p{margin:2px 0 0;color:var(--muted);font-size:14px}
+.app{max-width:1100px;margin:0 auto;padding:12px 14px 40px;display:grid;gap:16px;grid-template-columns:1fr}
+@media(min-width:900px){.app{grid-template-columns:minmax(0,1fr) 420px;align-items:start}.preview{position:sticky;top:12px}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+.card h2{margin:0 0 12px;font-size:16px;font-weight:800;display:flex;align-items:center;gap:8px}
+.card h2 .n{background:var(--brand);color:#fff;width:24px;height:24px;border-radius:50%;display:inline-grid;place-items:center;font-size:13px}
+.preview .stage{background:repeating-conic-gradient(#e8e5de 0 25%,#f3f1ec 0 50%) 0 0/20px 20px;border-radius:12px;display:grid;place-items:center;padding:10px}
+canvas{max-width:100%;max-height:72vh;width:auto;height:auto;border-radius:8px;box-shadow:0 6px 24px rgba(0,0,0,.18);touch-action:none;cursor:grab;background:#ddd}
+canvas:active{cursor:grabbing}
+.hint{font-size:12.5px;color:var(--muted);margin:8px 0 0;text-align:center}
+.controls{display:grid;gap:14px}
+label.f{display:block;font-size:13.5px;font-weight:700;margin-bottom:4px}
+input[type=text],input[type=range]{width:100%}
+input[type=text]{font:inherit;font-size:16px;padding:11px 12px;border:1.5px solid var(--line);border-radius:12px;background:#fff;color:var(--ink);outline:none;transition:border-color .15s}
+input[type=text]:focus{border-color:var(--brand)}
+input[type=text].num{direction:ltr;text-align:right;font-weight:800;font-size:20px;letter-spacing:.3px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.sub{font-size:12.5px;color:var(--muted);margin-top:3px}
+.btn{font:inherit;font-weight:700;border:0;border-radius:12px;padding:12px 14px;cursor:pointer;background:var(--ink);color:#fff;font-size:15px;transition:transform .08s,opacity .15s}
+.btn:active{transform:scale(.97)}
+.btn.brand{background:var(--brand)}
+.btn.ghost{background:#f1efe9;color:var(--ink)}
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.btns.one{grid-template-columns:1fr}
+.seg{display:flex;background:#f1efe9;border-radius:12px;padding:3px;gap:3px}
+.seg button{flex:1;font:inherit;font-weight:700;font-size:13.5px;border:0;background:transparent;border-radius:9px;padding:8px 4px;cursor:pointer;color:#555}
+.seg button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.seg.colors{background:none;padding:0;gap:10px;justify-content:flex-start}
+.seg.colors button{flex:none;width:36px;height:36px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1.5px var(--line);padding:0}
+.seg.colors button.on{box-shadow:0 0 0 3px var(--ink);background-clip:padding-box}
+.sw{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.sw span{font-size:14px;font-weight:700}
+.tg{position:relative;width:46px;height:26px;flex:none}
+.tg input{opacity:0;position:absolute;inset:0;width:100%;height:100%;margin:0;cursor:pointer;z-index:2}
+.tg i{position:absolute;inset:0;background:#cfcbc2;border-radius:99px;transition:.2s}
+.tg i:after{content:"";position:absolute;top:3px;right:3px;width:20px;height:20px;background:#fff;border-radius:50%;transition:.2s;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+.tg input:checked + i{background:var(--brand)}
+.tg input:checked + i:after{right:23px}
+.hidden{display:none}
+input[type=range]{accent-color:var(--brand)}
+details summary{cursor:pointer;font-size:13px;color:var(--muted);font-weight:700}
+</style>
+</head>
+<body>
+<header>
+  <h1>🏷️ بطاقة السعر للمنتجات</h1>
+  <p>صوّر المنتج، اكتب السعر، والتحويل بين الليرة القديمة والجديدة تلقائي</p>
+</header>
+
+<main class="app">
+  <!-- المعاينة -->
+  <section class="card preview">
+    <div class="stage"><canvas id="cv"></canvas></div>
+    <p class="hint">اسحب الصورة بإصبعك لتحريكها داخل الإطار</p>
+    <div class="btns" style="margin-top:12px">
+      <button class="btn brand" id="dl">⬇️ تحميل الصورة</button>
+      <button class="btn ghost" id="sh">📤 مشاركة / واتساب</button>
+    </div>
+  </section>
+
+  <!-- التحكم -->
+  <section class="controls">
+    <div class="card">
+      <h2><span class="n">1</span> صورة المنتج</h2>
+      <div class="btns">
+        <button class="btn" id="bCam">📷 التقاط صورة</button>
+        <button class="btn ghost" id="bGal">🖼️ من المعرض</button>
+      </div>
+      <input type="file" id="fCam" accept="image/*" capture="environment" class="hidden">
+      <input type="file" id="fGal" accept="image/*" class="hidden">
+      <div style="margin-top:12px">
+        <label class="f" for="zoom">تكبير الصورة</label>
+        <input type="range" id="zoom" min="1" max="3" step="0.01" value="1">
+      </div>
+    </div>
+
+    <div class="card">
+      <h2><span class="n">2</span> الأسعار</h2>
+      <div style="margin-bottom:12px">
+        <label class="f" for="pname">اسم المنتج (اختياري)</label>
+        <input type="text" id="pname" placeholder="مثال: خلاط كهربائي" autocomplete="off">
+      </div>
+      <div style="margin-bottom:12px">
+        <label class="f">نوع التسعير</label>
+        <div class="seg" data-key="dmode">
+          <button data-val="single" class="on">سعر واحد</button>
+          <button data-val="discount">قبل وبعد الخصم</button>
+        </div>
+      </div>
+      <div id="origGrp" class="hidden" style="margin-bottom:12px">
+        <div class="f" style="font-size:14px">السعر قبل الخصم</div>
+        <div class="row2">
+          <div>
+            <label class="f" for="onew">الليرة الجديدة</label>
+            <input type="text" id="onew" class="num" inputmode="decimal" placeholder="1500" autocomplete="off">
+          </div>
+          <div>
+            <label class="f" for="oold">الليرة القديمة</label>
+            <input type="text" id="oold" class="num" inputmode="decimal" placeholder="150000" autocomplete="off">
+          </div>
+        </div>
+      </div>
+      <div class="f" id="saleHead" style="font-size:14px">السعر</div>
+      <div class="row2">
+        <div>
+          <label class="f" for="pnew">الليرة الجديدة</label>
+          <input type="text" id="pnew" class="num" inputmode="decimal" placeholder="1000" autocomplete="off">
+        </div>
+        <div>
+          <label class="f" for="pold">الليرة القديمة</label>
+          <input type="text" id="pold" class="num" inputmode="decimal" placeholder="100000" autocomplete="off">
+        </div>
+      </div>
+      <div class="sub">اكتب في أي خانة وتتحدّث الأخرى تلقائياً.</div>
+      <div id="pctGrp" class="hidden" style="margin-top:14px">
+        <label class="f">نسبة الخصم</label>
+        <div class="seg" data-key="pctMode" style="margin-bottom:8px">
+          <button data-val="auto" class="on">حساب تلقائي</button>
+          <button data-val="manual">إدخال يدوي</button>
+        </div>
+        <div style="position:relative">
+          <input type="text" id="pct" class="num" inputmode="decimal" placeholder="0" autocomplete="off" readonly>
+          <span style="position:absolute;left:14px;top:50%;transform:translateY(-50%);font-weight:800;color:var(--muted);font-size:20px">%</span>
+        </div>
+        <div class="sub" id="pctSub"></div>
+        <div class="sw" style="margin-top:12px">
+          <span>كتابة النسبة في الشارة تلقائياً</span>
+          <label class="tg"><input type="checkbox" id="pctBadge" checked><i></i></label>
+        </div>
+      </div>
+      <div class="sw" style="margin-top:12px">
+        <span>إظهار السعر بالليرة القديمة</span>
+        <label class="tg"><input type="checkbox" id="showOld" checked><i></i></label>
+      </div>
+      <details style="margin-top:10px">
+        <summary>إعدادات التحويل</summary>
+        <label class="f" for="rate" style="margin-top:8px">معامل التحويل (القديمة = الجديدة × )</label>
+        <input type="text" id="rate" class="num" inputmode="decimal" value="100">
+      </details>
+    </div>
+
+    <div class="card">
+      <h2><span class="n">3</span> الشارة الحمراء (عرض / خصم)</h2>
+      <div class="sw" style="margin-bottom:12px">
+        <span>إظهار الشارة</span>
+        <label class="tg"><input type="checkbox" id="showBadge" checked><i></i></label>
+      </div>
+      <div id="badgeOpts" class="controls" style="gap:12px">
+        <div>
+          <label class="f" for="btext">نص الشارة</label>
+          <input type="text" id="btext" value="عرض خاص" autocomplete="off">
+          <div class="sub">مثال: خصم 20% — عرض خاص — وصل حديثاً</div>
+        </div>
+        <div>
+          <label class="f">الشكل</label>
+          <div class="seg" data-key="shape">
+            <button data-val="ribbon" class="on">شريط قطري</button>
+            <button data-val="circle">دائرة</button>
+            <button data-val="tag">بطاقة</button>
+          </div>
+        </div>
+        <div>
+          <label class="f">الزاوية</label>
+          <div class="seg" data-key="corner">
+            <button data-val="right" class="on">أعلى اليمين</button>
+            <button data-val="left">أعلى اليسار</button>
+          </div>
+        </div>
+        <div>
+          <label class="f">اللون</label>
+          <div class="seg colors" data-key="color">
+            <button data-val="#e11d2e" class="on" style="background:#e11d2e" aria-label="أحمر"></button>
+            <button data-val="#f97316" style="background:#f97316" aria-label="برتقالي"></button>
+            <button data-val="#16a34a" style="background:#16a34a" aria-label="أخضر"></button>
+            <button data-val="#2563eb" style="background:#2563eb" aria-label="أزرق"></button>
+            <button data-val="#111111" style="background:#111111" aria-label="أسود"></button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2><span class="n">4</span> المقاس والمظهر</h2>
+      <label class="f">مقاس الصورة</label>
+      <div class="seg" data-key="ratio">
+        <button data-val="1:1" class="on">مربع 1:1</button>
+        <button data-val="4:5">منشور 4:5</button>
+        <button data-val="9:16">ستوري 9:16</button>
+      </div>
+      <label class="f" style="margin-top:12px">شريط السعر</label>
+      <div class="seg" data-key="theme">
+        <button data-val="dark" class="on">داكن</button>
+        <button data-val="light">فاتح</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+(function(){
+  const W = 1080;
+  const HEIGHTS = {'1:1':1080,'4:5':1350,'9:16':1920};
+  const S = {ratio:'1:1',theme:'dark',shape:'ribbon',corner:'right',color:'#e11d2e',zoom:1,offX:0,offY:0,dmode:'single',pctMode:'auto'};
+  let img = null;
+
+  const $ = id => document.getElementById(id);
+  const cv = $('cv'), ctx = cv.getContext('2d');
+  const FONT = "Cairo, Tahoma, Arial, sans-serif";
+
+  /* ---------- أرقام إنجليزية دائماً ---------- */
+  function norm(s){
+    return String(s)
+      .replace(/[٠-٩]/g, d => d.charCodeAt(0) - 1632)
+      .replace(/[۰-۹]/g, d => d.charCodeAt(0) - 1776)
+      .replace(/٫/g,'.').replace(/[٬,\s]/g,'');
+  }
+  function parse(s){
+    const t = norm(s);
+    if(t === '' || t === '.') return NaN;
+    const v = Number(t);
+    return isFinite(v) ? v : NaN;
+  }
+  function fmt(n){ return n.toLocaleString('en-US',{maximumFractionDigits:2}); }
+  function clean(n){ return String(Math.round(n*100)/100); }
+
+  /* ---------- تحويل تلقائي ---------- */
+  const inNew = $('pnew'), inOld = $('pold'), inRate = $('rate');
+  function rate(){ const r = parse(inRate.value); return (isFinite(r) && r>0) ? r : 100; }
+  const oNew = $('onew'), oOld = $('oold'), inPct = $('pct');
+
+  function link(nEl, oEl, tag){
+    nEl.addEventListener('input', () => {
+      const t = norm(nEl.value); if(t !== nEl.value) nEl.value = t;
+      const v = parse(t);
+      oEl.value = isFinite(v) ? clean(v*rate()) : '';
+      onPrice(tag);
+    });
+    oEl.addEventListener('input', () => {
+      const t = norm(oEl.value); if(t !== oEl.value) oEl.value = t;
+      const v = parse(t);
+      nEl.value = isFinite(v) ? clean(v/rate()) : '';
+      onPrice(tag);
+    });
+  }
+  function setPair(nEl, oEl, v){
+    nEl.value = isFinite(v) ? clean(v) : '';
+    oEl.value = isFinite(v) ? clean(v*rate()) : '';
+  }
+  // sale = السعر بعد الخصم ، orig = السعر قبل الخصم
+  function onPrice(src){
+    if(S.dmode === 'discount'){
+      const orig = parse(oNew.value), sale = parse(inNew.value);
+      if(S.pctMode === 'auto'){
+        const p = (orig > 0 && isFinite(sale)) ? (orig - sale)/orig*100 : NaN;
+        inPct.value = isFinite(p) ? String(Math.round(p*10)/10) : '';
+      } else {
+        const p = parse(inPct.value);
+        if(isFinite(p) && p >= 0 && p < 100){
+          if(src === 'sale'){ if(isFinite(sale)) setPair(oNew, oOld, sale/(1 - p/100)); }
+          else if(isFinite(orig)) setPair(inNew, inOld, orig*(1 - p/100));
+        }
+      }
+    }
+    draw();
+  }
+  link(inNew, inOld, 'sale');
+  link(oNew, oOld, 'orig');
+  inPct.addEventListener('input', () => {
+    const t = norm(inPct.value); if(t !== inPct.value) inPct.value = t;
+    onPrice('pct');
+  });
+  inRate.addEventListener('input', () => {
+    const t = norm(inRate.value); if(t !== inRate.value) inRate.value = t;
+    [[inNew,inOld],[oNew,oOld]].forEach(([n,o]) => {
+      const v = parse(n.value);
+      if(isFinite(v)) o.value = clean(v*rate());
+    });
+    draw();
+  });
+  $('pctBadge').addEventListener('change', draw);
+
+  function badgeText(){
+    if(S.dmode === 'discount' && $('pctBadge').checked){
+      const p = parse(inPct.value);
+      if(isFinite(p) && p > 0) return 'خصم ' + fmt(Math.round(p*10)/10) + '%';
+    }
+    return $('btext').value.trim() || 'عرض خاص';
+  }
+
+  function syncUI(){
+    const d = S.dmode === 'discount';
+    $('origGrp').classList.toggle('hidden', !d);
+    $('pctGrp').classList.toggle('hidden', !d);
+    $('saleHead').textContent = d ? 'السعر بعد الخصم' : 'السعر';
+    inPct.readOnly = S.pctMode === 'auto';
+    $('pctSub').textContent = S.pctMode === 'auto'
+      ? 'تُحسب النسبة تلقائياً من السعر قبل الخصم والسعر بعده.'
+      : 'اكتب النسبة ويُحسب السعر بعد الخصم من السعر قبله. وإن عدّلت السعر بعد الخصم يُحسب السعر قبله.';
+    onPrice('pct');
+  }
+
+  ['pname','btext'].forEach(id => $(id).addEventListener('input', draw));
+  $('showOld').addEventListener('change', draw);
+  $('showBadge').addEventListener('change', () => {
+    $('badgeOpts').classList.toggle('hidden', !$('showBadge').checked);
+    draw();
+  });
+  $('zoom').addEventListener('input', e => { S.zoom = +e.target.value; draw(); });
+
+  /* ---------- مجموعات الأزرار ---------- */
+  document.querySelectorAll('.seg').forEach(seg => {
+    seg.querySelectorAll('button').forEach(b => {
+      b.addEventListener('click', () => {
+        S[seg.dataset.key] = b.dataset.val;
+        seg.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+        syncUI();
+      });
+    });
+  });
+
+  /* ---------- الصورة ---------- */
+  function loadFile(f){
+    if(!f) return;
+    const url = URL.createObjectURL(f);
+    const im = new Image();
+    im.onload = () => { img = im; S.offX = 0; S.offY = 0; S.zoom = 1; $('zoom').value = 1; draw(); };
+    im.src = url;
+  }
+  $('bCam').onclick = () => $('fCam').click();
+  $('bGal').onclick = () => $('fGal').click();
+  $('fCam').onchange = e => { loadFile(e.target.files[0]); e.target.value=''; };
+  $('fGal').onchange = e => { loadFile(e.target.files[0]); e.target.value=''; };
+
+  /* سحب الصورة */
+  let drag = null;
+  cv.addEventListener('pointerdown', e => {
+    if(!img) return;
+    cv.setPointerCapture(e.pointerId);
+    drag = {x:e.clientX, y:e.clientY, ox:S.offX, oy:S.offY};
+  });
+  cv.addEventListener('pointermove', e => {
+    if(!drag) return;
+    const k = W / cv.getBoundingClientRect().width;
+    S.offX = drag.ox + (e.clientX - drag.x) * k;
+    S.offY = drag.oy + (e.clientY - drag.y) * k;
+    draw();
+  });
+  ['pointerup','pointercancel'].forEach(t => cv.addEventListener(t, () => drag = null));
+
+  /* ---------- أدوات الرسم ---------- */
+  function rr(x,y,w,h,r){
+    ctx.beginPath();
+    ctx.moveTo(x+r,y);
+    ctx.arcTo(x+w,y,x+w,y+h,r);
+    ctx.arcTo(x+w,y+h,x,y+h,r);
+    ctx.arcTo(x,y+h,x,y,r);
+    ctx.arcTo(x,y,x+w,y,r);
+    ctx.closePath();
+  }
+  function fit(text, weight, max, maxW, min){
+    let s = max;
+    ctx.font = `${weight} ${s}px ${FONT}`;
+    while(s > min && ctx.measureText(text).width > maxW){
+      s -= 2; ctx.font = `${weight} ${s}px ${FONT}`;
+    }
+    return s;
+  }
+  function noShadow(){ ctx.shadowColor='transparent'; ctx.shadowBlur=0; ctx.shadowOffsetY=0; }
+  function shadow(){ ctx.shadowColor='rgba(0,0,0,.38)'; ctx.shadowBlur=18; ctx.shadowOffsetY=5; }
+
+  /* ---------- الرسم الرئيسي ---------- */
+  function draw(){
+    const H = HEIGHTS[S.ratio];
+    if(cv.width !== W) cv.width = W;
+    if(cv.height !== H) cv.height = H;
+    ctx.clearRect(0,0,W,H);
+    ctx.textBaseline = 'alphabetic';
+
+    // الخلفية / الصورة
+    if(img){
+      const sc = Math.max(W/img.width, H/img.height) * S.zoom;
+      const dw = img.width*sc, dh = img.height*sc;
+      const mx = Math.max(0,(dw-W)/2), my = Math.max(0,(dh-H)/2);
+      S.offX = Math.max(-mx, Math.min(mx, S.offX));
+      S.offY = Math.max(-my, Math.min(my, S.offY));
+      ctx.drawImage(img, (W-dw)/2 + S.offX, (H-dh)/2 + S.offY, dw, dh);
+    } else {
+      const g = ctx.createLinearGradient(0,0,0,H);
+      g.addColorStop(0,'#efebe3'); g.addColorStop(1,'#d9d3c7');
+      ctx.fillStyle = g; ctx.fillRect(0,0,W,H);
+      ctx.fillStyle = '#9a9488'; ctx.textAlign='center'; ctx.direction='rtl';
+      ctx.font = `800 64px ${FONT}`;
+      ctx.fillText('📷', W/2, H/2 - 40);
+      ctx.font = `700 46px ${FONT}`;
+      ctx.fillText('اختر أو التقط صورة المنتج', W/2, H/2 + 40);
+    }
+
+    drawPanel(H);
+    if($('showBadge').checked) drawBadge();
+  }
+
+  /* ---------- شريط الأسعار ---------- */
+  function drawPanel(H){
+    const dark = S.theme === 'dark';
+    const bg = dark ? 'rgba(16,16,22,.90)' : 'rgba(255,255,255,.95)';
+    const fg = dark ? '#ffffff' : '#17171c';
+    const muted = dark ? 'rgba(255,255,255,.62)' : 'rgba(23,23,28,.58)';
+    const accent = dark ? '#ffd34d' : '#d4141f';
+
+    const name = $('pname').value.trim();
+    const nv = parse(inNew.value), ov = parse(inOld.value);
+    const showOld = $('showOld').checked;
+
+    const margin = 40, pw = W - margin*2;
+    const disc = S.dmode === 'discount';
+    const onv = parse(oNew.value), oov = parse(oOld.value);
+    const padT = 34, nameH = name ? 80 : 0, labelH = 44, origH = disc ? 68 : 0, numH = 124, padB = 30;
+    const ph = padT + nameH + labelH + origH + numH + padB;
+    const px = margin, py = H - margin - ph;
+
+    ctx.save();
+    shadow(); ctx.fillStyle = bg; rr(px,py,pw,ph,34); ctx.fill();
+    noShadow();
+    ctx.restore();
+
+    ctx.direction = 'rtl'; ctx.textAlign = 'center';
+    let y = py + padT;
+
+    if(name){
+      const s = fit(name, 800, 52, pw-80, 28);
+      ctx.fillStyle = fg;
+      ctx.fillText(name, W/2, y + 50);
+      y += nameH;
+    }
+
+    const cols = showOld
+      ? [{cx:px+pw*0.75, label:'الليرة الجديدة', val:nv, orig:onv, color:accent, size:116, w:pw/2-56},
+         {cx:px+pw*0.25, label:'الليرة القديمة', val:ov, orig:oov, color:fg,     size:84,  w:pw/2-56}]
+      : [{cx:px+pw/2,   label:'السعر بالليرة الجديدة', val:nv, orig:onv, color:accent, size:136, w:pw-120}];
+
+    if(showOld){
+      ctx.fillStyle = dark ? 'rgba(255,255,255,.16)' : 'rgba(0,0,0,.12)';
+      ctx.fillRect(px+pw/2-1.5, y+4, 3, labelH+origH+numH-8);
+    }
+
+    cols.forEach(c => {
+      ctx.direction = 'rtl'; ctx.textAlign = 'center';
+      ctx.fillStyle = muted;
+      ctx.font = `700 30px ${FONT}`;
+      ctx.fillText(c.label, c.cx, y + 32);
+      if(disc) money(c.cx, y + labelH + origH*0.78, isFinite(c.orig) ? fmt(c.orig) : '—', c.size*0.42, c.w, muted, true);
+      money(c.cx, y + labelH + origH + numH*0.80, isFinite(c.val) ? fmt(c.val) : '—', c.size, c.w, c.color);
+    });
+  }
+
+  function money(cx, base, num, size, maxW, color, strike){
+    const unit = 'ل.س';
+    const gap = size*0.14;
+    let s = size;
+    const measure = () => {
+      ctx.direction='ltr'; ctx.font = `800 ${s}px ${FONT}`;
+      const wn = ctx.measureText(num).width;
+      ctx.direction='rtl'; ctx.font = `700 ${s*0.34}px ${FONT}`;
+      const wu = ctx.measureText(unit).width;
+      return {wn, wu};
+    };
+    let m = measure();
+    while(s > 30 && m.wn + gap + m.wu > maxW){ s -= 3; m = measure(); }
+    const total = m.wn + gap + m.wu;
+    const right = cx + total/2, left = cx - total/2;
+    ctx.fillStyle = color;
+    ctx.textAlign = 'right'; ctx.direction = 'ltr';
+    ctx.font = `800 ${s}px ${FONT}`;
+    ctx.fillText(num, right, base);
+    ctx.textAlign = 'left'; ctx.direction = 'rtl';
+    ctx.font = `700 ${s*0.34}px ${FONT}`;
+    ctx.fillText(unit, left, base);
+    if(strike){
+      ctx.strokeStyle = color; ctx.lineWidth = Math.max(3, s*0.07);
+      ctx.beginPath(); ctx.moveTo(left-6, base - s*0.30); ctx.lineTo(right+6, base - s*0.30); ctx.stroke();
+    }
+    ctx.textAlign = 'center';
+  }
+
+  /* ---------- الشارة ---------- */
+  function drawBadge(){
+    const text = badgeText();
+    const H = cv.height;
+    const right = S.corner === 'right';
+    ctx.direction = 'rtl'; ctx.textAlign = 'center';
+
+    if(S.shape === 'ribbon'){
+      const d = 175, h = 98, L = 900;
+      ctx.save();
+      ctx.beginPath(); ctx.rect(0,0,W,H); ctx.clip();
+      ctx.translate(right ? W-d : d, d);
+      ctx.rotate(right ? Math.PI/4 : -Math.PI/4);
+      shadow(); ctx.fillStyle = S.color; ctx.fillRect(-L/2,-h/2,L,h); noShadow();
+      ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 3; ctx.setLineDash([16,10]);
+      ctx.strokeRect(-L/2, -h/2+9, L, h-18); ctx.setLineDash([]);
+      const s = fit(text, 800, 56, 330, 24);
+      ctx.fillStyle = '#fff';
+      ctx.fillText(text, 0, s*0.34);
+      ctx.restore();
+    }
+    else if(S.shape === 'circle'){
+      const r = 150, cx = right ? W-r-36 : r+36, cy = r+36;
+      ctx.save();
+      shadow(); ctx.fillStyle = S.color; ctx.beginPath(); ctx.arc(cx,cy,r,0,Math.PI*2); ctx.fill(); noShadow();
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 8; ctx.beginPath(); ctx.arc(cx,cy,r-14,0,Math.PI*2); ctx.stroke();
+      // تقسيم النص إلى أسطر
+      const words = text.split(/\s+/), maxW = r*1.45;
+      let lines = [text];
+      ctx.font = `800 60px ${FONT}`;
+      if(words.length > 1 && ctx.measureText(text).width > maxW){
+        lines = []; let cur = '';
+        words.forEach(w => {
+          const t = cur ? cur+' '+w : w;
+          if(ctx.measureText(t).width > maxW && cur){ lines.push(cur); cur = w; } else cur = t;
+        });
+        if(cur) lines.push(cur);
+        lines = lines.slice(0,3);
+      }
+      let s = 64;
+      const widest = () => Math.max(...lines.map(l => ctx.measureText(l).width));
+      do { ctx.font = `800 ${s}px ${FONT}`; s -= 2; } while(s > 22 && (widest() > maxW || lines.length*s*1.15 > r*1.5));
+      ctx.fillStyle = '#fff';
+      const lh = s*1.2, y0 = cy - (lines.length-1)*lh/2 + s*0.34;
+      lines.forEach((l,i) => ctx.fillText(l, cx, y0 + i*lh));
+      ctx.restore();
+    }
+    else { // tag
+      const s = fit(text, 800, 70, 560, 28);
+      const tw = ctx.measureText(text).width;
+      const bw = tw + 80, bh = s + 52, m = 36;
+      const x = right ? W-m-bw : m, y = m;
+      ctx.save();
+      shadow(); ctx.fillStyle = S.color; rr(x,y,bw,bh,24); ctx.fill(); noShadow();
+      ctx.strokeStyle = 'rgba(255,255,255,.6)'; ctx.lineWidth = 3; ctx.setLineDash([14,9]);
+      rr(x+9,y+9,bw-18,bh-18,16); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle = '#fff';
+      ctx.fillText(text, x+bw/2, y+bh/2 + s*0.33);
+      ctx.restore();
+    }
+  }
+
+  /* ---------- تحميل ومشاركة ---------- */
+  function blobOf(cb){ draw(); cv.toBlob(cb, 'image/png'); }
+  $('dl').onclick = () => blobOf(b => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(b);
+    a.download = 'product-price.png';
+    document.body.appendChild(a); a.click(); a.remove();
+  });
+  $('sh').onclick = () => blobOf(b => {
+    const f = new File([b], 'product-price.png', {type:'image/png'});
+    if(navigator.canShare && navigator.canShare({files:[f]})){
+      navigator.share({files:[f]}).catch(()=>{});
+    } else {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(b); a.download = 'product-price.png';
+      document.body.appendChild(a); a.click(); a.remove();
+    }
+  });
+
+  /* ---------- تشغيل ---------- */
+  syncUI();
+  if(document.fonts){
+    Promise.all([
+      document.fonts.load(`800 40px Cairo`),
+      document.fonts.load(`700 40px Cairo`)
+    ]).then(draw).catch(()=>{});
+    document.fonts.ready.then(draw);
+  }
+})();
+</script>
+</body>
+</html>
